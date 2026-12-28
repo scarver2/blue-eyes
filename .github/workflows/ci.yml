@@ -46,6 +46,18 @@ jobs:
       - name: Test (Minitest)
         run: bundle exec rake test TESTOPTS="--verbose"
 
+      - name: Generate a Sinatra app in a temporary directory
+        run: |
+          project_dir="$PWD"
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$smoke_dir"' EXIT
+          cd "$smoke_dir"
+          BUNDLE_GEMFILE="$project_dir/Gemfile" bundle exec ruby "$project_dir/bin/blue-eyes" new smoke-app
+          test -s smoke-app/Gemfile
+          test -s smoke-app/config.ru
+          test -s smoke-app/config/environment.rb
+          test -x smoke-app/bin/dev
+
       - name: Upload coverage artifact (if present)
         if: always()
         uses: actions/upload-artifact@v4
