@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org/'
 
-ruby File.read('.ruby-version').strip
+ruby '>= 3.0', '< 5.0'
 
 gemspec
 

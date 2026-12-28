@@ -13,8 +13,12 @@ concurrency:
 
 jobs:
   test:
-    name: ruby (4.0)
+    name: ruby (${{ matrix.ruby }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.3', '3.4', '4.0', '4.1.0']
 
     env:
       CI: "true"
@@ -26,9 +30,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: .ruby-version
+          ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
       - name: Show versions
@@ -42,10 +46,22 @@ jobs:
       - name: Test (Minitest)
         run: bundle exec rake test TESTOPTS="--verbose"
 
+      - name: Generate a Sinatra app in a temporary directory
+        run: |
+          project_dir="$PWD"
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$smoke_dir"' EXIT
+          cd "$smoke_dir"
+          BUNDLE_GEMFILE="$project_dir/Gemfile" bundle exec ruby "$project_dir/bin/blue-eyes" new smoke-app
+          test -s smoke-app/Gemfile
+          test -s smoke-app/config.ru
+          test -s smoke-app/config/environment.rb
+          test -x smoke-app/bin/dev
+
       - name: Upload coverage artifact (if present)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage
+          name: coverage-${{ matrix.ruby }}
           path: coverage
           if-no-files-found: ignore
